@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel Nations</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <main>
+      <header>
+        <h1>Pixel Nations</h1>
+        <span id="continent"></span>
+      </header>
+
+      <div id="hud">
+        <div id="hud-info"></div>
+        <button type="button" id="new-game" title="Start again on this continent or a new one">New game</button>
+        <button type="button" id="end-turn" class="primary">End turn</button>
+      </div>
+
+      <div id="zoom-bar">
+        <span class="bar-hint when-continent">Double-click a nation to zoom in. Right-click for actions.</span>
+        <button type="button" id="zoom-out">&larr; Continent</button>
+        <span id="zoom-title"></span>
+        <span class="bar-hint when-zoomed" id="zoom-hint"></span>
+      </div>
+
+      <div class="map-frame">
+        <canvas id="map" width="960" height="600"></canvas>
+        <div id="tooltip" hidden></div>
+        <div id="ctx-menu" class="ctx-menu" role="menu" aria-label="Actions" hidden></div>
+        <button type="button" id="paper-icon" hidden aria-label="Read the new paper" title="A new edition is out: click to read it">
+          <svg viewBox="0 0 40 34" width="40" height="34" aria-hidden="true">
+            <path d="M5 5h28v22a3 3 0 0 0 3 3H8a3 3 0 0 1-3-3z" fill="#fbf8f0" stroke="#2b2620" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M33 11h3v16a1.5 1.5 0 0 1-3 0z" fill="#ebe4d3" stroke="#2b2620" stroke-width="1.6" stroke-linejoin="round"/>
+            <rect x="9" y="8" width="20" height="3.6" fill="#2b2620"/>
+            <rect x="9" y="13.5" width="20" height="1" fill="#2b2620"/>
+            <rect x="9" y="16.5" width="9" height="7.5" fill="#9a8f7e"/>
+            <rect x="20" y="16.5" width="9" height="1.4" fill="#6b6152"/>
+            <rect x="20" y="19.5" width="9" height="1.4" fill="#6b6152"/>
+            <rect x="20" y="22.5" width="6" height="1.4" fill="#6b6152"/>
+            <rect x="9" y="25.5" width="20" height="1.4" fill="#6b6152"/>
+          </svg>
+          <span class="paper-dot"></span>
+        </button>
+      </div>
+
+      <div class="map-bar">
+        <div class="segmented" role="radiogroup" aria-label="Map mode">
+          <label><input type="radio" name="mode" value="political" checked><span>Political</span></label>
+          <label><input type="radio" name="mode" value="peoples"><span>Peoples</span></label>
+          <label><input type="radio" name="mode" value="claims"><span>Claims</span></label>
+          <label><input type="radio" name="mode" value="relations"><span>Relations</span></label>
+          <label><input type="radio" name="mode" value="standing" title="How each nation sees you (once a game is under way)"><span>Standing</span></label>
+          <label><input type="radio" name="mode" value="resources" title="Natural resource deposits and the works harvesting them"><span>Resources</span></label>
+          <label><input type="radio" name="mode" value="hazards" title="Where each kind of natural disaster strikes, and where they have struck lately"><span>Hazards</span></label>
+        </div>
+        <label class="check"><input type="checkbox" id="tension" checked> Hostile borders</label>
+        <label class="check"><input type="checkbox" id="ethnic" checked> Ethnic boundaries</label>
+        <div id="replay">
+          <button type="button" id="replay-open" class="mini" hidden>Replay border changes</button>
+          <span class="replay-controls">
+            <button type="button" id="replay-play" class="mini">Play</button>
+            <input type="range" id="replay-slider" min="0" max="1" step="1" aria-label="Turn to show">
+            <span id="replay-label"></span>
+          </span>
+        </div>
+        <div class="legend detail-legend">
+          <span><i class="city-mark capital"></i>Capital</span>
+          <span><i class="city-mark city"></i>City</span>
+          <span><i class="city-mark town"></i>Town</span>
+          <span><i class="line highway"></i>Highway</span>
+          <span><i class="line road"></i>Road</span>
+          <span><i class="line river"></i>River</span>
+          <span><i class="bridge-mark"></i>Bridge</span>
+          <span><i class="base-mark army"></i>Army base</span>
+          <span><i class="base-mark naval"></i>Naval base</span>
+          <span><i class="base-mark air"></i>Air base</span>
+          <span><i class="base-mark aa"></i>AA battery</span>
+          <span><i class="unit-mark"></i>Deployed unit</span>
+          <span><i class="deposit-mark"></i>Resource deposit</span>
+          <span><i class="extract-mark"></i>Extractor</span>
+          <span><i class="chip low"></i>Lowlands</span>
+          <span><i class="chip hill"></i>Hills</span>
+          <span><i class="chip peak"></i>Mountains</span>
+        </div>
+        <div class="legend continent-legend">
+          <span><i class="line tense"></i>Hostile border</span>
+          <span><i class="line dotted"></i>Ethnic boundary</span>
+          <span><i class="chip striped"></i>Claimed land</span>
+          <span><i class="chip occupied"></i>Occupied in war</span>
+          <span><i class="chip enemy"></i>Natural enemy</span>
+          <span><i class="chip kindred"></i>Kindred</span>
+          <span><i class="chip neutral"></i>Neutral</span>
+          <span><i class="chip hostile"></i>Hostile to you</span>
+          <span><i class="chip friendly"></i>Friendly to you</span>
+          <span class="when-resources"><i class="chip" style="background:#3f7d3a"></i>Timber</span>
+          <span class="when-resources"><i class="chip" style="background:#3b3632"></i>Coal</span>
+          <span class="when-resources"><i class="chip" style="background:#a04a2c"></i>Iron</span>
+          <span class="when-resources"><i class="chip" style="background:#5b3a6e"></i>Oil</span>
+          <span class="when-resources"><i class="chip" style="background:#c9980f"></i>Gold</span>
+          <span class="when-resources"><i class="chip" style="background:#6fae1f"></i>Uranium</span>
+          <span class="when-hazards"><i class="chip" style="background:#8d5524"></i>Earthquakes</span>
+          <span class="when-hazards"><i class="volcano-mark"></i>Volcano</span>
+          <span class="when-hazards"><i class="chip" style="background:#2b5c9e"></i>Tsunamis</span>
+          <span class="when-hazards"><i class="chip" style="background:#7a4fc4"></i>Hurricanes</span>
+          <span class="when-hazards"><i class="chip" style="background:#5f6b7a"></i>Tornadoes</span>
+          <span class="when-hazards"><i class="chip" style="background:#2fa3c7"></i>Floods</span>
+          <span class="when-hazards"><i class="chip" style="background:#e8891c"></i>Wildfires</span>
+          <span class="when-hazards"><i class="chip struck"></i>Struck lately</span>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="side-tabs" role="tablist" aria-label="Sidebar">
+        <button type="button" role="tab" class="tab" data-tab="nation" aria-controls="tab-nation">Nation</button>
+        <button type="button" role="tab" class="tab" data-tab="log" aria-controls="tab-log">Dispatches <span class="tab-badge" id="log-badge" hidden></span></button>
+        <button type="button" role="tab" class="tab" data-tab="world" aria-controls="tab-world">World</button>
+      </div>
+
+      <div class="tab-panel" id="tab-nation" role="tabpanel">
+        <section id="detail" class="card"></section>
+      </div>
+
+      <div class="tab-panel" id="tab-log" role="tabpanel">
+        <section class="card" id="log-card">
+          <h3>Dispatches <button type="button" id="reread" hidden>Read the paper</button></h3>
+          <ul id="log"></ul>
+        </section>
+      </div>
+
+      <div class="tab-panel" id="tab-world" role="tabpanel">
+        <form id="controls" class="card">
+          <label class="field">
+            <span>Seed</span>
+            <span class="seed-row">
+              <input id="seed" type="text" spellcheck="false" autocomplete="off">
+              <button type="button" id="reroll" title="Random seed">Random</button>
+            </span>
+          </label>
+          <label class="field">
+            <span>Nations <output id="count-value">10</output></span>
+            <input id="count" type="range" min="4" max="16" value="10">
+          </label>
+          <button type="submit" class="primary">Generate continent</button>
+        </form>
+
+        <section class="card" id="wars-card" hidden>
+          <h3>Wars</h3>
+          <ul id="wars" class="rows"></ul>
+        </section>
+
+        <section class="card">
+          <h3>Nations</h3>
+          <ul id="nations" class="rows"></ul>
+        </section>
+
+        <section class="card">
+          <h3>Peoples</h3>
+          <ul id="peoples" class="rows"></ul>
+        </section>
+
+        <details class="card">
+          <summary>Unit types and base stats</summary>
+          <table id="unit-types"></table>
+        </details>
+
+        <details class="card">
+          <summary>Natural enemies by government</summary>
+          <ul id="rivalries"></ul>
+        </details>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="paper" aria-label="Newspaper">
+    <div id="paper-body"></div>
+    <button type="button" id="paper-close" class="primary">Continue</button>
+  </dialog>
+
+  <dialog id="newgame" aria-label="New game">
+    <form method="dialog" id="ng-form">
+      <h2>New game</h2>
+      <p class="ng-warning" id="ng-warning">Your current game will be lost.</p>
+      <fieldset>
+        <legend>Continent</legend>
+        <label><input type="radio" name="ng-map" value="same" checked> <span id="ng-same-label">This continent</span></label>
+        <label><input type="radio" name="ng-map" value="random"> A new random continent</label>
+        <label class="ng-seed-row"><input type="radio" name="ng-map" value="seed"> From seed <input type="text" id="ng-seed" spellcheck="false" autocomplete="off" placeholder="e.g. amber-coast-412"></label>
+      </fieldset>
+      <label class="field" id="ng-count-field">
+        <span>Nations <output id="ng-count-value">10</output></span>
+        <input type="range" id="ng-count" min="4" max="16" value="10">
+      </label>
+      <label class="field">
+        <span>Play as</span>
+        <select id="ng-nation"></select>
+      </label>
+      <div class="ng-buttons">
+        <button type="button" id="ng-quit" class="secondary" title="End this game and look around the map without playing">Quit to exploring</button>
+        <span class="ng-spacer"></span>
+        <button type="button" id="ng-cancel" class="secondary">Cancel</button>
+        <button type="submit" id="ng-start" class="primary">Start</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="regime" aria-label="Choose a government">
+    <h2 id="regime-title"></h2>
+    <p class="hint" id="regime-hint"></p>
+    <div id="regime-body"></div>
+  </dialog>
+
+  <dialog id="offers" aria-label="Offers from abroad">
+    <h2>Offers from abroad</h2>
+    <p class="hint">Other nations have proposed agreements. Accept or decline now, or decide later from the nation's right-click menu before the offer lapses.</p>
+    <div id="offers-body"></div>
+    <button type="button" id="offers-close" class="primary">Decide later</button>
+  </dialog>
+
+  <dialog id="orders" aria-label="Field orders">
+    <h2>Field orders</h2>
+    <p class="hint">The turn's movement and fighting are done. These units have the enemy close by: decide what each should do next. Orders stand until you change them.</p>
+    <div id="orders-body"></div>
+    <button type="button" id="orders-close" class="primary">Continue</button>
+  </dialog>
+
+  <script src="js/rng.js"></script>
+  <script src="js/governments.js"></script>
+  <script src="js/names.js"></script>
+  <script src="js/flags.js"></script>
+  <script src="js/worldgen.js"></script>
+  <script src="js/infrastructure.js"></script>
+  <script src="js/military.js"></script>
+  <script src="js/resources.js"></script>
+  <script src="js/units.js"></script>
+  <script src="js/deploy.js"></script>
+  <script src="js/diplomacy.js"></script>
+  <script src="js/war.js"></script>
+  <script src="js/battle.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/revolt.js"></script>
+  <script src="js/covert.js"></script>
+  <script src="js/peacemaking.js"></script>
+  <script src="js/ultimatum.js"></script>
+  <script src="js/pacts.js"></script>
+  <script src="js/independence.js"></script>
+  <script src="js/disasters.js"></script>
+  <script src="js/leaders.js"></script>
+  <script src="js/union.js"></script>
+  <script src="js/surrender.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/detailview.js"></script>
+  <script src="js/newsphotos.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
